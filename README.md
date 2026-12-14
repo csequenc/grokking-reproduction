@@ -94,11 +94,24 @@ stability cost.
   weight decay, 0.3/0.5 for fraction) — the actual relationship between
   these variables is likely more continuous than this coarse grid can show.
 
+## Reproduce a run
+
+```sh
+python -m pip install -r requirements.txt
+python grokking.py --steps 2 --no-show --output smoke.png
+python grokking.py --fraction 0.3 --decay 1.0 --seed 42 --no-show --output wd1_frac03.png
+```
+
+The first command after installation checks the training path. The second runs 20,000 updates. Vary `--fraction` between 0.3 and 0.5 and `--decay` between 0.1 and 1.0 to explore the grid. Choose a new output name for each run. New plots use completed update counts and include the final step. Existing plots remain as originally recorded.
+
+Check argument handling without PyTorch using `python -m unittest test_options`.
+
 ## Repository structure
 
 ```
 .
 ├── grokking.py          # full implementation: model, data, training loop
+├── experiment_options.py # CLI validation
 ├── plots/                # accuracy curves for each of the 4 configurations
 └── README.md
 ```
