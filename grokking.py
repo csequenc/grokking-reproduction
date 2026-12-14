@@ -14,7 +14,7 @@ import torch.nn as nn
 from torch.nn import functional as F
 import matplotlib.pyplot as plt
 
-torch.manual_seed(42)
+from experiment_options import parse_options
 
 # ---------------- CONFIG ----------------
 P = 97                  # prime modulus - task is (a + b) mod P
@@ -35,7 +35,7 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 # We'll represent tokens as: 0..P-1 are the numbers, P is '=' token,
 # P+1 is a padding/start token if needed. Vocab size = P + 1 (just '=').
 
-def make_dataset():
+def make_dataset(fraction=TRAIN_FRACTION):
     pairs = [(a, b) for a in range(P) for b in range(P)]
     results = [(a + b) % P for (a, b) in pairs]
 
@@ -49,7 +49,7 @@ def make_dataset():
     perm = torch.randperm(n)
     inputs, targets = inputs[perm], targets[perm]
 
-    n_train = int(n * TRAIN_FRACTION)
+    n_train = int(n * fraction)
     train_x, train_y = inputs[:n_train], targets[:n_train]
     test_x, test_y = inputs[n_train:], targets[n_train:]
 
@@ -142,8 +142,10 @@ def get_accuracy(model, x, y):
     return acc
 
 
-def train():
-    train_x, train_y, test_x, test_y = make_dataset()
+def train(*, steps=TOTAL_STEPS, fraction=TRAIN_FRACTION, decay=WEIGHT_DECAY,
+          seed=42, output="grokking_curve.png", show=True):
+    torch.manual_seed(seed)
+    train_x, train_y, test_x, test_y = make_dataset(fraction)
     train_x, train_y = train_x.to(DEVICE), train_y.to(DEVICE)
     test_x, test_y = test_x.to(DEVICE), test_y.to(DEVICE)
 
@@ -151,13 +153,13 @@ def train():
     block_size = 3       # sequence length: [a, b, '=']
 
     model = TinyGPT(vocab_size, N_EMBD, N_HEAD, N_LAYER, block_size).to(DEVICE)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=LEARNING_RATE, weight_decay=WEIGHT_DECAY)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=LEARNING_RATE, weight_decay=decay)
 
     steps_log, train_acc_log, test_acc_log = [], [], []
 
     n_train = train_x.size(0)
 
-    for step in range(TOTAL_STEPS):
+    for step in range(1, steps + 1):
         # sample a random batch from the training set
         idx = torch.randint(0, n_train, (min(BATCH_SIZE, n_train),))
         batch_x, batch_y = train_x[idx], train_y[idx]
@@ -169,7 +171,7 @@ def train():
         loss.backward()
         optimizer.step()
 
-        if step % LOG_EVERY == 0:
+        if step == 1 or step % LOG_EVERY == 0 or step == steps:
             train_acc = get_accuracy(model, train_x, train_y)
             test_acc = get_accuracy(model, test_x, test_y)
             steps_log.append(step)
@@ -185,10 +187,12 @@ def train():
     plt.ylabel("Accuracy")
     plt.title(f"Grokking on (a+b) mod {P}")
     plt.legend()
-    plt.savefig("grokking_curve.png")
-    plt.show()
-    print("\nSaved plot to grokking_curve.png")
+    plt.savefig(output)
+    if show:
+        plt.show()
+    plt.close()
+    print(f"Saved plot to {output}")
 
 
 if __name__ == "__main__":
-    train()
+    train(**vars(parse_options(P, TOTAL_STEPS, TRAIN_FRACTION, WEIGHT_DECAY)))
