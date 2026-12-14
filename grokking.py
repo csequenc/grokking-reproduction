@@ -15,6 +15,7 @@ from torch.nn import functional as F
 import matplotlib.pyplot as plt
 
 from experiment_options import parse_options
+from training_log import save_metrics
 
 # ---------------- CONFIG ----------------
 P = 97                  # prime modulus - task is (a + b) mod P
@@ -178,6 +179,12 @@ def train(*, steps=TOTAL_STEPS, fraction=TRAIN_FRACTION, decay=WEIGHT_DECAY,
             train_acc_log.append(train_acc)
             test_acc_log.append(test_acc)
             print(f"Step {step:6d} | loss {loss.item():.4f} | train acc {train_acc:.3f} | test acc {test_acc:.3f}")
+
+    save_metrics(output, zip(steps_log, train_acc_log, test_acc_log), seed=seed,
+                 fraction=fraction, decay=decay, modulus=P, device=str(DEVICE),
+                 torch_version=str(torch.__version__), learning_rate=LEARNING_RATE,
+                 batch_size=BATCH_SIZE, steps=steps, layers=N_LAYER, heads=N_HEAD,
+                 embedding_size=N_EMBD)
 
     # Plot the results - this is the key output of the whole experiment
     plt.figure(figsize=(10, 6))

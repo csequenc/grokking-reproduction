@@ -104,7 +104,9 @@ python grokking.py --fraction 0.3 --decay 1.0 --seed 42 --no-show --output wd1_f
 
 The first command after installation checks the training path. The second runs 20,000 updates. Vary `--fraction` between 0.3 and 0.5 and `--decay` between 0.1 and 1.0 to explore the grid. Choose a new output name for each run. New plots use completed update counts and include the final step. Existing plots remain as originally recorded.
 
-Check argument handling without PyTorch using `python -m unittest test_options`.
+Each completed training loop writes a JSON file alongside its plot, for example `wd1_frac03.png.json`. It records the seed, split, optimizer settings, model dimensions, device, PyTorch version and train/test accuracy by update. The four archived plots predate this logging change. Use distinct output names to preserve prior runs.
+
+Check argument handling and metric serialization without PyTorch using `python -m unittest test_options test_training_log`.
 
 ## Repository structure
 
